@@ -1,0 +1,165 @@
+import { expect } from "@playwright/test";
+import { createBdd, test } from "playwright-bdd";
+import AxeBuilder from "@axe-core/playwright";
+import { readFile, readdir } from "node:fs/promises";
+import { ZipFile } from "yazl";
+import type { Page } from "@playwright/test";
+
+const { Given, When, Then } = createBdd(test);
+const episode = "/bd/ja/encore-une-tasse";
+const seed = "course/ja/encore-une-tasse";
+
+async function accessible(page: Page) {
+  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+  expect(result.violations).toEqual([]);
+}
+
+async function makeZip() {
+  const zip = new ZipFile();
+  for (const name of await readdir(seed)) {
+    const path = `course/ja/episode-test/${name}`;
+    if (name === "episode.bd") {
+      const content = (await readFile(`${seed}/${name}`, "utf8")).replace(/^# .+/m, "# Épisode importé");
+      zip.addBuffer(Buffer.from(content), path);
+    } else {
+      zip.addFile(`${seed}/${name}`, path);
+    }
+  }
+  zip.end();
+  const chunks: Buffer[] = [];
+  for await (const chunk of zip.outputStream) chunks.push(Buffer.from(chunk));
+  return Buffer.concat(chunks);
+}
+
+Given("le catalogue", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Épisodes" })).toBeVisible();
+  await accessible(page);
+});
+When("je filtre le catalogue en japonais", async ({ page }) => {
+  await page.getByRole("button", { name: "Toutes les langues" }).click();
+  await expect(page.getByRole("navigation", { name: "Langues" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Toutes les langues" })).toBeFocused();
+  await page.getByRole("button", { name: "Toutes les langues" }).click();
+  await page.getByRole("navigation", { name: "Langues" }).getByRole("link", { name: /Japonais/ }).click();
+  await expect(page).toHaveURL(/lang=ja/);
+});
+When("j’ouvre l’épisode japonais", async ({ page }) => {
+  await page.getByRole("link", { name: /Encore une tasse/ }).click();
+  await expect(page).toHaveURL(new RegExp(`${episode}$`));
+});
+Then("le lecteur affiche les cases", async ({ page }) => {
+  await expect(page.getByRole("tabpanel").getByRole("figure")).toHaveCount(4);
+  const audio = await page.evaluate(async () => {
+    const url = new URL("mot-boire.mp3", document.querySelector<HTMLImageElement>(".panel-image")!.src);
+    const result = await fetch(url, { headers: { Range: "bytes=0-23" } });
+    return { status: result.status, length: (await result.arrayBuffer()).byteLength, mime: result.headers.get("content-type") };
+  });
+  expect(audio).toEqual({ status: 206, length: 24, mime: "audio/mpeg" });
+});
+Then("les écrans du catalogue et du lecteur passent axe", async ({ page }) => {
+  await accessible(page);
+  await page.getByRole("tab", { name: "Grammaire" }).click();
+  await accessible(page);
+  await page.getByRole("tab", { name: "Vocabulaire" }).click();
+  await accessible(page);
+  await page.getByRole("tab", { name: "BD", exact: true }).click();
+});
+When("j’ouvre la grammaire au clavier et je suis une référence", async ({ page }) => {
+  await page.getByRole("tab", { name: "BD", exact: true }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("tab", { name: "Grammaire" })).toBeFocused();
+  await expect(page.getByRole("tab", { name: "Grammaire" })).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("link", { name: /^Voir la réplique/ }).first().click();
+});
+Then("la réplique ciblée reçoit le focus", async ({ page }) => {
+  const target = new URL(page.url()).searchParams.get("replique");
+  expect(target).toBeTruthy();
+  await expect(page.locator(`#replique-${target}`)).toBeFocused();
+});
+When("j’ouvre l’ancien lien vers le vocabulaire japonais", async ({ page }) => {
+  await page.goto(`/#${episode}/vocabulaire`);
+});
+Then("l’adresse canonique du vocabulaire est ouverte", async ({ page }) => {
+  await expect(page).toHaveURL(new RegExp(`${episode}/vocabulaire$`));
+  await expect(page.getByRole("tab", { name: "Vocabulaire" })).toHaveAttribute("aria-selected", "true");
+});
+Given("l’écran de connexion", async ({ page }) => {
+  await page.goto("/admin");
+  await expect(page.getByRole("button", { name: "Se connecter" })).toBeVisible();
+  await accessible(page);
+  const request = await page.request.post("/admin/operations/backup", { maxRedirects: 0 });
+  expect(request.status()).toBe(403);
+  const guest = await page.request.post("/admin/operations/backup", {
+    headers: { Origin: new URL(page.url()).origin }, maxRedirects: 0,
+  });
+  expect(guest.status()).toBe(303);
+});
+When("je me connecte à l’administration", async ({ page }) => {
+  await page.getByLabel("Adresse e-mail").fill("admin@example.test");
+  await page.getByLabel("Mot de passe").fill(process.env.BDLEARN_TEST_PASSWORD!);
+  await page.getByRole("button", { name: "Se connecter" }).click();
+  await expect(page.getByRole("heading", { name: "Sauvegardes" })).toBeVisible();
+});
+Then("les écrans de connexion et d’administration passent axe", async ({ page }) => {
+  await accessible(page);
+});
+When("je sauvegarde le catalogue", async ({ page }) => {
+  await page.getByRole("button", { name: "Créer une sauvegarde" }).click();
+  await expect(page.getByText("Sauvegarde créée.")).toBeVisible();
+  const getting = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Télécharger" }).click();
+  const download = await getting;
+  await expect(download.suggestedFilename()).toMatch(/^bdlearn-.*\.zip$/);
+});
+When("j’importe un ZIP avec un nouvel épisode", async ({ page }) => {
+  await page.getByLabel("Archive ZIP des épisodes").setInputFiles({ name: "episode.zip", mimeType: "application/zip", buffer: await makeZip() });
+  await page.getByRole("button", { name: "Importer le ZIP" }).click();
+  await expect(page.getByText("Cours importés.")).toBeVisible();
+});
+Then("le catalogue contient le nouvel épisode", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Épisode importé" })).toBeVisible();
+});
+When("je soumets un texte qui référence une image absente", async ({ page }) => {
+  await page.goto("/admin");
+  await page.getByLabel("Épisode à mettre à jour").selectOption("ja/episode-test");
+  const content = (await readFile(`${seed}/episode.bd`, "utf8"))
+    .replace(/^! cover: .+$/m, "! cover: introuvable.webp");
+  await page.getByLabel("Fichier texte du cours").setInputFiles({ name: "episode.bd", mimeType: "text/plain", buffer: Buffer.from(content) });
+  await page.getByRole("button", { name: "Mettre à jour le texte" }).click();
+  await expect(page.getByRole("alert")).toContainText("Fichier introuvable : introuvable.webp");
+});
+When("je modifie le texte du nouvel épisode", async ({ page }) => {
+  await page.goto("/admin");
+  await page.getByLabel("Épisode à mettre à jour").selectOption("ja/episode-test");
+  const content = (await readFile(`${seed}/episode.bd`, "utf8")).replace(/^# .+/m, "# Épisode modifié");
+  await page.getByLabel("Fichier texte du cours").setInputFiles({ name: "episode.txt", mimeType: "text/plain", buffer: Buffer.from(content) });
+  await page.getByRole("button", { name: "Mettre à jour le texte" }).click();
+  await expect(page.getByText("Épisode mis à jour.")).toBeVisible();
+});
+Then("le catalogue affiche son nouveau titre et garde ses médias", async ({ page }) => {
+  await page.goto("/bd/ja/episode-test");
+  await expect(page.getByRole("heading", { name: /Épisode modifié/ })).toBeVisible();
+  const img = page.getByRole("figure").first().getByRole("img");
+  await expect(img).toBeVisible();
+  await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+});
+When("je restaure la sauvegarde", async ({ page }) => {
+  await page.goto("/admin");
+  await page.getByRole("button", { name: "Restaurer" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Restaurer cette sauvegarde" });
+  await expect(dialog.getByRole("button", { name: "Annuler" })).toBeFocused();
+  await accessible(page);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Restaurer" }).first()).toBeFocused();
+  await page.getByRole("button", { name: "Restaurer" }).first().click();
+  await dialog.getByRole("button", { name: "Confirmer" }).click();
+  await expect(page.getByText("Catalogue restauré. L’état précédent a été sauvegardé.")).toBeVisible();
+});
+Then("le nouvel épisode disparaît du catalogue", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Épisode modifié" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Encore une tasse" })).toHaveCount(5);
+});

@@ -1,0 +1,117 @@
+# Encore une tasse
+! format: 1
+! numero: 1
+! cover: case-01.webp
+
+Au salon de thé, une habituée hésite entre une boisson chaude et une boisson glacée.
+
+## bd
+
+[01]
+image: case-01.webp
+alt: Une cliente s’arrête devant un salon de thé et le serveur la salue.
+
+:: replique retour
+texte: 你又來啦！
+romanisation: Nǐ yòu lái la!
+fr: Tu es revenue !
+alignement: droite
+:: fin
+
+[02]
+image: case-02.webp
+alt: La cliente montre le menu derrière le comptoir.
+
+:: replique une-autre
+texte: 對啊，我想再喝一杯。
+romanisation: Duì a, wǒ xiǎng zài hē yì bēi.
+fr: Oui, j’ai envie d’en boire encore une.
+alignement: gauche
+:: fin
+
+[03]
+image: case-03.webp
+alt: Le serveur présente une boisson chaude et une boisson glacée.
+
+:: replique chaud
+texte: 今天要喝熱的嗎？
+romanisation: Jīntiān yào hē rè de ma?
+fr: Aujourd’hui, tu veux une boisson chaude ?
+alignement: droite
+:: fin
+
+:: replique froid
+texte: 今天我要冰的。
+romanisation: Jīntiān wǒ yào bīng de.
+fr: Aujourd’hui, je la voudrais froide.
+alignement: gauche
+:: fin
+
+[04]
+image: case-04.webp
+alt: La cliente repart avec une boisson glacée et salue le serveur.
+
+:: replique demain
+texte: 明天我再來！
+romanisation: Míngtiān wǒ zài lái!
+fr: Je reviendrai demain !
+alignement: gauche
+:: fin
+
+## grammaire
+
+:: regle particules
+titre: 啦 et 啊 à l’oral
+explication: 啦 donne à la salutation un ton familier et chaleureux. Ici, 啊 rend le « oui » de la cliente plus spontané.
+repliques: @retour @une-autre
+:: fin
+
+:: regle nom-sous-entendu
+titre: 熱的 et 冰的
+explication: Avec 的, la température suffit à désigner la boisson. 冰的 fait ici référence à la boisson servie glacée.
+repliques: @chaud @froid
+:: fin
+
+:: regle repetition
+titre: 再 pour une action à venir
+explication: 再 se place devant le verbe. La cliente l’emploie pour commander une autre tasse, puis pour annoncer son prochain passage.
+repliques: @une-autre @demain
+:: fin
+
+## vocabulaire
+
+:: mot revenir
+texte: 來
+romanisation: lái
+fr: venir
+:: fin
+
+:: mot boire
+texte: 喝
+romanisation: hē
+fr: boire
+:: fin
+
+:: mot tasse
+texte: 一杯
+romanisation: yì bēi
+fr: une tasse ou un verre
+:: fin
+
+:: mot chaud
+texte: 熱
+romanisation: rè
+fr: chaud
+:: fin
+
+:: mot froid
+texte: 冰
+romanisation: bīng
+fr: glacé
+:: fin
+
+:: mot demain
+texte: 明天
+romanisation: míngtiān
+fr: demain
+:: fin

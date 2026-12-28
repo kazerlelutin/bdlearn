@@ -1,0 +1,117 @@
+# Encore une tasse
+! format: 1
+! numero: 1
+! cover: case-01.webp
+
+Au salon de thé, une habituée hésite entre une boisson chaude et une boisson glacée.
+
+## bd
+
+[01]
+image: case-01.webp
+alt: Une cliente s’arrête devant un salon de thé et le serveur la salue.
+
+:: replique retour
+texte: 또 오셨네요!
+romanisation: Tto osyeonneyo!
+fr: Tu es revenue !
+alignement: droite
+:: fin
+
+[02]
+image: case-02.webp
+alt: La cliente montre le menu derrière le comptoir.
+
+:: replique une-autre
+texte: 네, 한 잔 더 마시고 싶어요.
+romanisation: Ne, han jan deo masigo sipeoyo.
+fr: Oui, j’ai envie d’en boire encore une.
+alignement: gauche
+:: fin
+
+[03]
+image: case-03.webp
+alt: Le serveur présente une boisson chaude et une boisson glacée.
+
+:: replique chaud
+texte: 오늘은 따뜻한 걸로 드릴까요?
+romanisation: Oneureun ttatteutan geollo deurilkkayo?
+fr: Aujourd’hui, tu veux une boisson chaude ?
+alignement: droite
+:: fin
+
+:: replique froid
+texte: 오늘은 차가운 걸로 주세요.
+romanisation: Oneureun chagaun geollo juseyo.
+fr: Aujourd’hui, je la voudrais froide.
+alignement: gauche
+:: fin
+
+[04]
+image: case-04.webp
+alt: La cliente repart avec une boisson glacée et salue le serveur.
+
+:: replique demain
+texte: 내일 또 올게요!
+romanisation: Naeil tto olgeyo!
+fr: Je reviendrai demain !
+alignement: gauche
+:: fin
+
+## grammaire
+
+:: regle souhait
+titre: Exprimer une envie avec -고 싶어요
+explication: On ajoute -고 싶어요 au radical d’un verbe. Avec 마시다, qui signifie « boire », cela donne 마시고 싶어요.
+repliques: @une-autre
+:: fin
+
+:: regle commande
+titre: Choisir avec 걸로 주세요
+explication: 걸로 est la forme contractée de 것으로. Après 차가운, elle permet de choisir « celle qui est froide ». 주세요 formule la demande poliment.
+repliques: @chaud @froid
+:: fin
+
+:: regle intention
+titre: Annoncer son intention avec -ㄹ게요
+explication: 올게요 indique au serveur que la cliente a l’intention de revenir. Avec 또, elle annonce qu’elle viendra de nouveau.
+repliques: @demain
+:: fin
+
+## vocabulaire
+
+:: mot encore
+texte: 또
+romanisation: tto
+fr: encore, de nouveau
+:: fin
+
+:: mot tasse
+texte: 한 잔
+romanisation: han jan
+fr: une tasse ou un verre
+:: fin
+
+:: mot boire
+texte: 마시다
+romanisation: masida
+fr: boire
+:: fin
+
+:: mot chaud
+texte: 따뜻하다
+romanisation: ttatteutada
+fr: être chaud
+:: fin
+
+:: mot froid
+texte: 차갑다
+romanisation: chagapda
+fr: être froid
+:: fin
+
+:: mot demain
+texte: 내일
+romanisation: naeil
+fr: demain
+:: fin

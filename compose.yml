@@ -1,0 +1,21 @@
+services:
+  app:
+    build:
+      context: .
+      target: development
+    command: sh -c 'bun install --frozen-lockfile && bun run dev --host 0.0.0.0'
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      DATA_DIR: /data
+      # Docker relaie le port hôte publié sur la boucle locale.
+      NITRO_DEV_ACCESS_CONTROL: "false"
+    volumes:
+      - .:/app
+      - dependencies:/app/node_modules
+      - bdlearn-data:/data
+volumes:
+  dependencies:
+  bdlearn-data:

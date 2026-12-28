@@ -1,0 +1,117 @@
+# Encore une tasse
+! format: 1
+! numero: 1
+! cover: case-01.webp
+
+Au salon de thé, une habituée hésite entre une boisson chaude et une boisson glacée.
+
+## bd
+
+[01]
+image: case-01.webp
+alt: Une cliente s’arrête devant un salon de thé et le serveur la salue.
+
+:: replique retour
+texte: また来てくれたんですね！
+romanisation: Mata kite kureta n desu ne!
+fr: Tu es revenue !
+alignement: droite
+:: fin
+
+[02]
+image: case-02.webp
+alt: La cliente montre le menu derrière le comptoir.
+
+:: replique une-autre
+texte: はい、もう一杯飲みたいんです。
+romanisation: Hai, mō ippai nomitai n desu.
+fr: Oui, j’ai envie d’en boire encore une.
+alignement: gauche
+:: fin
+
+[03]
+image: case-03.webp
+alt: Le serveur présente une boisson chaude et une boisson glacée.
+
+:: replique chaud
+texte: 今日は温かいのにしますか？
+romanisation: Kyō wa atatakai no ni shimasu ka?
+fr: Aujourd’hui, tu veux une boisson chaude ?
+alignement: droite
+:: fin
+
+:: replique froid
+texte: 今日は冷たいのをお願いします。
+romanisation: Kyō wa tsumetai no o onegai shimasu.
+fr: Aujourd’hui, je la voudrais froide.
+alignement: gauche
+:: fin
+
+[04]
+image: case-04.webp
+alt: La cliente repart avec une boisson glacée et salue le serveur.
+
+:: replique demain
+texte: 明日また来ますね！
+romanisation: Ashita mata kimasu ne!
+fr: Je reviendrai demain !
+alignement: gauche
+:: fin
+
+## grammaire
+
+:: regle envie
+titre: Exprimer une envie avec 〜たい
+explication: Pour dire qu’elle a envie de boire, la cliente transforme 飲む en 飲みたい. もう一杯 précise qu’elle veut encore une tasse.
+repliques: @une-autre
+:: fin
+
+:: regle nom-sous-entendu
+titre: L’adjectif suivi de の
+explication: 温かいの désigne la boisson chaude et 冷たいの la boisson froide. の permet de reprendre le nom de la boisson sous-entendue.
+repliques: @chaud @froid
+:: fin
+
+:: regle politesse
+titre: Commander avec をお願いします
+explication: Après l’objet choisi, をお願いします formule une commande polie. La cliente désigne la boisson froide avec 冷たいの.
+repliques: @froid
+:: fin
+
+## vocabulaire
+
+:: mot encore
+texte: また
+romanisation: mata
+fr: encore, de nouveau
+:: fin
+
+:: mot tasse
+texte: 一杯
+romanisation: ippai
+fr: une tasse ou un verre
+:: fin
+
+:: mot boire
+texte: 飲む
+romanisation: nomu
+fr: boire
+:: fin
+
+:: mot chaud
+texte: 温かい
+romanisation: atatakai
+fr: chaud
+:: fin
+
+:: mot froid
+texte: 冷たい
+romanisation: tsumetai
+fr: froid
+:: fin
+
+:: mot demain
+texte: 明日
+romanisation: ashita
+fr: demain
+:: fin

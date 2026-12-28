@@ -1,0 +1,41 @@
+name: CI
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.3.14"
+      - run: bun install --frozen-lockfile
+      - run: bun run test
+      - run: bun run build
+      - run: bunx playwright install --with-deps chromium
+      - run: bun run test:e2e
+      - run: bun run test:perf
+      - name: Verify the production container and volume
+        run: |
+          docker build --target production -t bdlearn:ci .
+          docker volume create bdlearn-ci-data
+          trap 'docker rm -f bdlearn-ci >/dev/null 2>&1 || true; docker volume rm bdlearn-ci-data >/dev/null' EXIT
+          start() {
+            docker run -d --name bdlearn-ci --publish 127.0.0.1:3100:3000 --mount source=bdlearn-ci-data,target=/data bdlearn:ci
+            for attempt in {1..30}; do
+              if curl --fail --silent http://127.0.0.1:3100/healthz; then return; fi
+              sleep 1
+            done
+            docker logs bdlearn-ci
+            return 1
+          }
+          start
+          revision="$(docker exec bdlearn-ci cat /data/catalog.json)"
+          docker rm -f bdlearn-ci
+          start
+          test "$revision" = "$(docker exec bdlearn-ci cat /data/catalog.json)"

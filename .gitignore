@@ -1,0 +1,14 @@
+node_modules/
+dist/
+playwright-report/
+test-results/
+.output/
+.nitro/
+.vite/
+data/
+.env
+.env.*
+!.env.example
+.features-gen/
+.lighthouseci/
+*.tsbuildinfo

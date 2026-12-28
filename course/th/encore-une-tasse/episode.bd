@@ -1,0 +1,117 @@
+# Encore une tasse
+! format: 1
+! numero: 1
+! cover: case-01.webp
+
+Au salon de thé, une habituée hésite entre une boisson chaude et une boisson glacée.
+
+## bd
+
+[01]
+image: case-01.webp
+alt: Une cliente s’arrête devant un salon de thé et le serveur la salue.
+
+:: replique retour
+texte: แวะมาอีกแล้วนะครับ!
+romanisation: Wae ma ik laeo na khrap!
+fr: Tu es revenue !
+alignement: droite
+:: fin
+
+[02]
+image: case-02.webp
+alt: La cliente montre le menu derrière le comptoir.
+
+:: replique une-autre
+texte: ค่ะ อยากดื่มอีกแก้วค่ะ
+romanisation: Kha, yak duem ik kaeo kha.
+fr: Oui, j’ai envie d’en boire encore une.
+alignement: gauche
+:: fin
+
+[03]
+image: case-03.webp
+alt: Le serveur présente une boisson chaude et une boisson glacée.
+
+:: replique chaud
+texte: วันนี้เอาแบบร้อนไหมครับ
+romanisation: Wanni ao baep ron mai khrap?
+fr: Aujourd’hui, tu veux une boisson chaude ?
+alignement: droite
+:: fin
+
+:: replique froid
+texte: วันนี้ขอแบบเย็นค่ะ
+romanisation: Wanni kho baep yen kha.
+fr: Aujourd’hui, je la voudrais froide.
+alignement: gauche
+:: fin
+
+[04]
+image: case-04.webp
+alt: La cliente repart avec une boisson glacée et salue le serveur.
+
+:: replique demain
+texte: พรุ่งนี้จะมาอีกนะคะ!
+romanisation: Phrungni cha ma ik na kha!
+fr: Je reviendrai demain !
+alignement: gauche
+:: fin
+
+## grammaire
+
+:: regle envie
+titre: อยาก devant un verbe
+explication: อยาก exprime une envie. Dans อยากดื่ม, la cliente indique qu’elle a envie de boire. อีกแก้ว précise qu’elle en veut un autre verre.
+repliques: @une-autre
+:: fin
+
+:: regle question
+titre: Poser une question avec ไหม
+explication: ไหม se place après la proposition pour former une question à réponse oui ou non. Ici, ครับ vient ensuite par politesse.
+repliques: @chaud
+:: fin
+
+:: regle politesse
+titre: Les particules ครับ, ค่ะ et คะ
+explication: Le serveur emploie ครับ et la cliente emploie ค่ะ dans ses réponses. À la fin de sa dernière réplique, คะ s’associe à นะ pour adoucir l’annonce.
+repliques: @retour @froid @demain
+:: fin
+
+## vocabulaire
+
+:: mot encore
+texte: อีก
+romanisation: ik
+fr: encore, un autre
+:: fin
+
+:: mot boire
+texte: ดื่ม
+romanisation: duem
+fr: boire
+:: fin
+
+:: mot verre
+texte: แก้ว
+romanisation: kaeo
+fr: verre, classificateur pour un verre
+:: fin
+
+:: mot chaud
+texte: ร้อน
+romanisation: ron
+fr: chaud
+:: fin
+
+:: mot froid
+texte: เย็น
+romanisation: yen
+fr: frais, froid
+:: fin
+
+:: mot demain
+texte: พรุ่งนี้
+romanisation: phrungni
+fr: demain
+:: fin
