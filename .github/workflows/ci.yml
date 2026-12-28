@@ -22,7 +22,11 @@ jobs:
       - run: bun run test:perf
       - name: Verify the production container and volume
         run: |
-          docker build --target production -t bdlearn:ci .
+          make caprover
+          mkdir -p "$RUNNER_TEMP/bdlearn-caprover"
+          tar -xf dist/bdlearn-caprover.tar -C "$RUNNER_TEMP/bdlearn-caprover"
+          test -f "$RUNNER_TEMP/bdlearn-caprover/captain-definition"
+          docker build -t bdlearn:ci "$RUNNER_TEMP/bdlearn-caprover"
           docker volume create bdlearn-ci-data
           trap 'docker rm -f bdlearn-ci >/dev/null 2>&1 || true; docker volume rm bdlearn-ci-data >/dev/null' EXIT
           start() {

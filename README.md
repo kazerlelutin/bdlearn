@@ -23,7 +23,16 @@ Ouvrir http://localhost:3000 pour lire et http://localhost:3000/admin pour admin
 
 ## Déployer et mettre à jour
 
-Construire l’image ou utiliser `ghcr.io/kazerlelutin/bdlearn:latest` après publication. Renseigner `PUBLIC_URL` avec l’URL HTTPS publique derrière le proxy. Pour les releases du dépôt privé, renseigner `GITHUB_TOKEN` avec des droits de lecture du contenu du dépôt.
+### CapRover
+
+1. Créer une application avec **Has Persistent Data**, puis monter un volume nommé sur `/data` dans **Persistent Directories**.
+2. Dans **HTTP Settings**, régler **Container HTTP Port** sur `3000`. Dans **App Configs**, définir `ADMIN_EMAIL`, `ADMIN_PASSWORD` et `PUBLIC_URL` avec l’URL publique HTTPS.
+3. Lancer `make caprover` pour générer `dist/bdlearn-caprover.tar` depuis le commit courant. Les releases GitHub fournissent aussi cette archive avec le numéro de version.
+4. Dans **Deployment**, téléverser le `.tar`. CapRover construit l’image depuis les sources et BDlearn initialise le catalogue sur le volume.
+
+### Docker
+
+Construire l’image ou utiliser `ghcr.io/kazerlelutin/bdlearn:latest` après publication. Renseigner `PUBLIC_URL` avec l’URL HTTPS publique derrière le proxy.
 
 ```sh
 docker build --target production -t bdlearn .
@@ -31,7 +40,11 @@ docker run -d --name bdlearn --restart unless-stopped -p 127.0.0.1:3000:3000 \
   --env-file .env -v bdlearn-data:/data bdlearn
 ```
 
-Utiliser une instance par volume `/data`. Le premier démarrage installe les cours fournis. Dans **Administration → Système**, vérifier puis installer une mise à jour. Le lanceur sauvegarde le catalogue avant de redémarrer et rétablit la version précédente si le contrôle de santé échoue. Pour publier une version, faire correspondre la version de `package.json` et le tag Git `vX.Y.Z`, puis pousser le tag.
+### Mises à jour
+
+Utiliser une instance par volume `/data`. Le premier démarrage installe les cours fournis. Pour les releases du dépôt privé, renseigner `GITHUB_TOKEN` avec des droits de lecture du contenu du dépôt.
+
+Dans **Administration → Système**, vérifier puis installer une mise à jour. Le lanceur sauvegarde le catalogue avant de redémarrer et rétablit la version précédente si le contrôle de santé échoue. Pour publier une version, faire correspondre la version de `package.json` et le tag Git `vX.Y.Z`, puis pousser le tag.
 
 ## Développer
 
