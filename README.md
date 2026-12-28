@@ -8,7 +8,7 @@ Renseigner `ADMIN_EMAIL` et `ADMIN_PASSWORD` dans `.env` pour activer l’admini
 
 ```sh
 cp .env.example .env
-docker compose up --build
+make dev
 ```
 
 Ouvrir http://localhost:3000 pour lire et http://localhost:3000/admin pour administrer les cours. Avec Bun 1.3.14 installé, `bun install && bun run dev` lance aussi le serveur. Les données locales sont dans `data/`.
