@@ -14,3 +14,13 @@ Fonctionnalité: Gérer les cours
     Alors le catalogue affiche son nouveau titre et garde ses médias
     Quand je restaure la sauvegarde
     Alors le nouvel épisode disparaît du catalogue
+
+  Scénario: Supprimer une histoire traduite et la restaurer
+    Étant donné l’écran de connexion
+    Quand je me connecte à l’administration
+    Et j’annule la suppression de l’histoire
+    Alors les cinq versions de l’histoire sont dans le catalogue
+    Quand je confirme la suppression de l’histoire
+    Alors le catalogue est vide et les anciennes pages répondent 404
+    Quand je restaure la sauvegarde
+    Alors les cinq versions de l’histoire sont dans le catalogue

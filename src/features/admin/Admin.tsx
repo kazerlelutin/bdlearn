@@ -1,6 +1,6 @@
-import { For, Show } from "solid-js";
+import { createMemo, createSignal, For, Show } from "solid-js";
 import { Button, ButtonLink, ConfirmDialog, Feedback, Field, Panel } from "../../ui/components";
-import { languages } from "@bdlearn/course-engine";
+import { languages, type Language } from "@bdlearn/course-engine";
 import type { AdminPage } from "./server/page";
 import "./admin.css";
 
@@ -45,15 +45,20 @@ function AdminDashboard(props: { page: Dashboard }) {
           <label class="check"><input type="checkbox" name="replace" value="yes" /> Remplacer les épisodes qui existent déjà</label>
           <Button type="submit" disabled={locked()}>Importer le ZIP</Button>
         </form>
-        <form method="post" action={action("text")} enctype="multipart/form-data">
-          <Field label="Épisode à mettre à jour">
-            <select name="episode" required>
-              <For each={props.page.episodes}>{(item) => <option value={`${item.language}/${item.slug}`}>{languages[item.language].label} · {item.title}</option>}</For>
-            </select>
-          </Field>
-          <Field label="Fichier texte du cours"><input type="file" name="file" accept=".bd,.txt" required /></Field>
-          <Button type="submit" disabled={locked()}>Mettre à jour le texte</Button>
-        </form>
+        <Show when={props.page.episodes.length}>
+          <form method="post" action={action("text")} enctype="multipart/form-data">
+            <Field label="Épisode à mettre à jour">
+              <select name="episode" required>
+                <For each={props.page.episodes}>{(item) => <option value={`${item.language}/${item.slug}`}>{languages[item.language].label} · {item.title}</option>}</For>
+              </select>
+            </Field>
+            <Field label="Fichier texte du cours"><input type="file" name="file" accept=".bd,.txt" required /></Field>
+            <Button type="submit" disabled={locked()}>Mettre à jour le texte</Button>
+          </form>
+          <Show when={!locked()}>
+            <StoryDeletion episodes={props.page.episodes} revision={props.page.revision} />
+          </Show>
+        </Show>
       </Panel>
       <Panel title="Sauvegardes">
         <form method="post" action={action("backup")}><Button type="submit" disabled={locked()}>Créer une sauvegarde</Button></form>
@@ -105,5 +110,43 @@ function AdminDashboard(props: { page: Dashboard }) {
         <a class="button" href="/admin?check=1">Vérifier les mises à jour</a>
       </Panel>
     </>
+  );
+}
+
+function StoryDeletion(props: Pick<Dashboard, "episodes" | "revision">) {
+  const [slug, setSlug] = createSignal("");
+  const stories = createMemo(() => {
+    const groups = new Map<string, { title: string; languages: Language[] }>();
+    for (const episode of props.episodes) {
+      const story = groups.get(episode.slug);
+      if (story) story.languages.push(episode.language);
+      else groups.set(episode.slug, { title: episode.title, languages: [episode.language] });
+    }
+    return groups;
+  });
+  const selected = () => stories().get(slug());
+
+  return (
+    <div class="story-deletion">
+      <Field label="Histoire à supprimer">
+        <select value={slug()} onChange={(event) => setSlug(event.currentTarget.value)}>
+          <option value="">Choisir une histoire</option>
+          <For each={[...stories()]}>{([id, story]) => <option value={id}>{story.title} ({id})</option>}</For>
+        </select>
+      </Field>
+      <Show when={selected()}>{(story) => (
+        <>
+          <form id="delete-story" method="post" action={action("delete-story")}>
+            <input type="hidden" name="slug" value={slug()} />
+            <input type="hidden" name="revision" value={props.revision} />
+            <input type="hidden" name="confirm" value="yes" />
+          </form>
+          <ConfirmDialog label="Supprimer l’histoire" title="Supprimer cette histoire" form="delete-story">
+            Une sauvegarde du catalogue sera créée avant de retirer « {story().title} » dans les langues suivantes.
+            {" "}{story().languages.map((language) => languages[language].label).join(", ")}.
+          </ConfirmDialog>
+        </>
+      )}</Show>
+    </div>
   );
 }

@@ -163,3 +163,42 @@ Then("le nouvel épisode disparaît du catalogue", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Épisode modifié" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Encore une tasse" })).toHaveCount(5);
 });
+
+async function openStoryDeletion(page: Page) {
+  await page.goto("/admin");
+  await page.getByLabel("Histoire à supprimer").selectOption("encore-une-tasse");
+  await page.getByRole("button", { name: "Supprimer l’histoire" }).click();
+  return page.getByRole("dialog", { name: "Supprimer cette histoire" });
+}
+
+When("j’annule la suppression de l’histoire", async ({ page }) => {
+  const dialog = await openStoryDeletion(page);
+  await expect(dialog.getByRole("button", { name: "Annuler" })).toBeFocused();
+  await accessible(page);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Supprimer l’histoire" })).toBeFocused();
+});
+
+Then("les cinq versions de l’histoire sont dans le catalogue", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Encore une tasse", exact: true })).toHaveCount(5);
+});
+
+When("je confirme la suppression de l’histoire", async ({ page }) => {
+  const cover = await page.getByRole("link", { name: /Encore une tasse/ }).first().locator("img").getAttribute("src");
+  expect(cover).toBeTruthy();
+  const dialog = await openStoryDeletion(page);
+  await expect(dialog).toContainText("Japonais");
+  await expect(dialog).toContainText("Coréen");
+  await dialog.getByRole("button", { name: "Confirmer" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "a été supprimée" })).toContainText("Une sauvegarde du catalogue a été créée.");
+  expect((await page.request.get(cover!)).status()).toBe(404);
+});
+
+Then("le catalogue est vide et les anciennes pages répondent 404", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText("Aucun épisode disponible.")).toBeVisible();
+  for (const language of ["ja", "ko", "th", "zh-CN", "zh-TW"]) {
+    expect((await page.request.get(`/bd/${language}/encore-une-tasse`)).status()).toBe(404);
+  }
+});

@@ -17,6 +17,7 @@ Ouvrir http://localhost:3000 pour lire et http://localhost:3000/admin pour admin
 
 - **ZIP de cours**. Placer chaque épisode dans `course/<langue>/<identifiant>/` avec `episode.bd`, ses images et ses sons. L’import ajoute les épisodes. Cocher la confirmation pour remplacer un épisode ayant la même langue et le même identifiant.
 - **Fichier texte**. Choisir un épisode existant et fournir un `.bd` ou `.txt` UTF-8 au format BDlearn. Les médias de l’épisode sont réutilisés.
+- **Suppression**. Choisir une histoire dans **Cours** pour retirer toutes ses versions linguistiques. BDlearn crée une sauvegarde avant la suppression.
 - **Sauvegardes**. Créer et télécharger un ZIP depuis l’admin. Le restaurer depuis la liste ou importer un ZIP téléchargé. BDlearn sauvegarde le catalogue avant de le remplacer.
 
 [Exemple complet du format `.bd`](course/ja/encore-une-tasse/episode.bd). Le format v1 exige un titre, une description, une couverture et au moins une case avec texte alternatif. Pour alléger l’affichage, un fichier compagnon comme `case-01.preview.webp` peut accompagner `case-01.webp`. Pour la voix, le lecteur utilise d’abord le fichier déclaré, puis le MP3 nommé d’après la réplique ou le mot, puis la synthèse vocale du navigateur. `bun run audio:generate -- ja encore-une-tasse` peut générer les pistes manquantes si `edge-tts` est installé et accessible.

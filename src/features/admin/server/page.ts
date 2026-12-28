@@ -10,7 +10,8 @@ export async function adminPage(request: Request, check: boolean) {
   if (!configured()) return { kind: "unconfigured" } as const;
   const session = sessionFor(request);
   if (!session) return { kind: "login" } as const;
-  const [episodes, backups, update] = await Promise.all([catalog.list(), courseAdmin.listBackups(), readUpdateState(catalog.data)]);
+  const [current, backups, update] = await Promise.all([catalog.current(), courseAdmin.listBackups(), readUpdateState(catalog.data)]);
+  const episodes = current.episodes.map(({ language, slug, title }) => ({ language, slug, title }));
   const flash = session.flash;
   delete session.flash;
   let latest: { version: string; notes: string; newer: boolean } | undefined;
@@ -25,7 +26,7 @@ export async function adminPage(request: Request, check: boolean) {
     }
   }
   void purgeUnusedRevisions(catalog).catch((error) => console.error("Nettoyage des révisions", error));
-  return { kind: "dashboard", episodes, backups, update, flash, latest, checkMessage, version, canUpdate: process.env.BDLEARN_LAUNCHER === "1" } as const;
+  return { kind: "dashboard", episodes, revision: current.state.current, backups, update, flash, latest, checkMessage, version, canUpdate: process.env.BDLEARN_LAUNCHER === "1" } as const;
 }
 
 export type AdminPage = Awaited<ReturnType<typeof adminPage>>;

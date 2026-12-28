@@ -81,6 +81,12 @@ export async function administer({ request, params, clientAddress }: APIEvent) {
         await courseAdmin.importZip(upload(form), field(form, "replace") === "yes");
         session.flash = { text: "Cours importés." };
         break;
+      case "delete-story": {
+        if (field(form, "confirm") !== "yes") throw new UserError("Confirmez la suppression de l’histoire.");
+        const title = await courseAdmin.deleteStory(field(form, "slug"), field(form, "revision"));
+        session.flash = { text: `« ${title} » a été supprimée. Une sauvegarde du catalogue a été créée.` };
+        break;
+      }
       case "backup":
         await courseAdmin.createBackup();
         session.flash = { text: "Sauvegarde créée." };

@@ -3,7 +3,7 @@ import { cp, mkdir, mkdtemp, readdir, rename, rm, stat, writeFile } from "node:f
 import { join } from "node:path";
 import { readUpdateState } from "../../../../launcher/state";
 import { catalog, readCatalog, type CatalogRepository, type CourseStorage } from "../../catalog/server/repository";
-import { episodeKey, revisionPattern } from "../../catalog/server/layout";
+import { episodeKey, revisionPattern, slugPattern } from "../../catalog/server/layout";
 import { exportZip, extractZip, pathsInCourse, UserError } from "./archives";
 import { backupLimit, textLimit, uploadLimit } from "./limits";
 import { version } from "../../../../package.json";
@@ -75,10 +75,30 @@ export class CourseAdministration {
     });
   }
 
+  deleteStory(slug: string, revision: string) {
+    if (!slugPattern.test(slug) || !revisionPattern.test(revision)) throw new UserError("Sélectionnez une histoire à supprimer.");
+    return this.repository.transaction(async (current, publish) => {
+      await ensureWritable(this.repository.data);
+      if (current.state.current !== revision) throw new UserError("Le catalogue a changé. Sélectionnez à nouveau l’histoire.");
+      const translations = current.episodes.filter((item) => item.slug === slug);
+      if (!translations.length) throw new UserError("Histoire inconnue.");
+
+      await this.snapshot(current.course);
+      await publish(async (course) => {
+        await cp(current.course, course, { recursive: true });
+        for (const { language } of translations) {
+          await rm(join(course, language, slug), { recursive: true });
+        }
+      });
+      return translations[0].title;
+    });
+  }
+
   async importZip(file: File, replace: boolean) {
     if (!/\.zip$/i.test(file.name) || file.size > uploadLimit) throw new UserError("Choisissez un ZIP de cours de 100 Mio maximum.");
     await this.stage(await file.arrayBuffer(), false, async (incoming) => {
       const episodes = await this.validate(() => readCatalog(incoming, randomUUID()));
+      if (!episodes.length) throw new UserError("L’archive ne contient aucun cours valide.");
       await this.repository.transaction(async (current, publish) => {
         await ensureWritable(this.repository.data);
         const existing = new Set(current.episodes.map((item) => `${item.language}/${item.slug}`));

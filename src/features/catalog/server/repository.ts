@@ -68,8 +68,9 @@ export class CatalogRepository implements CourseReader, CourseStorage {
     if (!episodeKey(`${language}/${slug}`) || !revisionPattern.test(revision)) return;
     const type = mediaType(name);
     if (!type) return;
-    const { state } = await this.current();
+    const { state, episodes } = await this.current();
     if (revision !== state.current && revision !== state.previous) return;
+    if (revision === state.previous && !episodes.some((item) => item.language === language && item.slug === slug)) return;
     const file = Bun.file(join(this.revisions, revision, "course", language, slug, name), { type });
     if (await file.exists()) return file;
   }
@@ -92,6 +93,7 @@ export class CatalogRepository implements CourseReader, CourseStorage {
       await mkdir(course);
       await stage(course);
       const episodes = await readCatalog(course, id);
+      if (!previous && !episodes.length) throw new Error("Le catalogue initial doit contenir au moins un épisode.");
       await rename(staging, target);
       await writeJson(this.pointer, { current: id, previous: previous?.current });
       this.cached = { id, episodes: Promise.resolve(episodes) };
@@ -132,7 +134,6 @@ export async function readCatalog(root: string, revision: string): Promise<Catal
       episodes.push({ ...episode, previews });
     }
   }
-  if (!episodes.length) throw new Error("Le catalogue doit contenir au moins un épisode.");
   return episodes.sort((left, right) => left.number - right.number
     || languageCodes.indexOf(left.language) - languageCodes.indexOf(right.language)
     || left.slug.localeCompare(right.slug));

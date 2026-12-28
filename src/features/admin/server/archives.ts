@@ -34,6 +34,7 @@ export async function exportZip(course: string, destination: string, version: st
   const files = await pathsInCourse(course);
   const zip = new ZipWriter();
   zip.addBuffer(Buffer.from(JSON.stringify({ format: 1, version })), "manifest.json");
+  if (!files.length) zip.addEmptyDirectory("course/");
   for (const file of files) zip.addFile(join(dirname(course), file), file, { compress: file.endsWith(".bd") });
   const writing = pipeline(zip.outputStream, createWriteStream(destination, { flags: "wx", mode: 0o600 }));
   zip.end();
@@ -107,7 +108,7 @@ function extract(zip: ZipFile, destination: string, backup: boolean) {
       }
       seen.add(path);
       if (path.endsWith("/")) {
-        zip.readEntry();
+        void mkdir(join(destination, path), { recursive: true }).then(() => zip.readEntry()).catch(reject);
         return;
       }
       const target = join(destination, path);
