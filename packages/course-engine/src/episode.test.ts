@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import fc from "fast-check";
-import { audioFilename, languageCodes, parseEpisode } from "./index";
+import { audioFilename, inspectEpisode, languageCodes, parseEpisode } from "./index";
 
 const word = fc.string({ unit: "grapheme", minLength: 1, maxLength: 16 })
   .map((text) => `début ${text.replace(/[\r\n]/g, " ")} fin`);
@@ -59,5 +59,14 @@ test("une référence inconnue et une image absente donnent le chemin et la lign
     const source = document(1, entry, "こんにちは");
     expect(() => parseEpisode(path, source.replace(`@${entry}`, `@${entry}-absent`), baseAssets)).toThrow(/episode\.bd:19 — Réplique introuvable/);
     expect(() => parseEpisode(path, source.replace("image: case.png", "image: absente.png"), baseAssets)).toThrow(/episode\.bd:8 — Fichier introuvable/);
+  }));
+});
+
+test("l’identifiant déclaré est lisible avant l’import et doit correspondre au dossier", () => {
+  fc.assert(fc.property(fc.constantFrom(...languageCodes), id, (language, slug) => {
+    const source = document(1, "bonjour", "こんにちは").replace("! format: 1", `! format: 1\n! episode: ${language}/${slug}`);
+    expect(inspectEpisode("episode.txt", source).target).toEqual({ language, slug });
+    expect(parseEpisode(`course/${language}/${slug}/episode.bd`, source, baseAssets)).toMatchObject({ language, slug });
+    expect(() => parseEpisode(`course/${language}/${slug}-autre/episode.bd`, source, baseAssets)).toThrow(/episode\.bd:3 — L’identifiant déclaré/);
   }));
 });

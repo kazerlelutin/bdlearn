@@ -1,4 +1,4 @@
-import { isLanguage } from "@bdlearn/course-engine";
+import { parseEpisodeIdentity } from "@bdlearn/course-engine";
 
 export const slugPattern = /^[a-z0-9][a-z0-9-]{0,99}$/;
 export const revisionPattern = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
@@ -16,7 +16,6 @@ export function mediaType(name: string) {
 }
 
 export function episodeKey(value: string) {
-  const [language, slug, extra] = value.split("/");
-  if (!isLanguage(language) || !slug || !slugPattern.test(slug) || extra !== undefined) return;
-  return { language, slug };
+  const identity = parseEpisodeIdentity(value);
+  if (identity && slugPattern.test(identity.slug)) return identity;
 }

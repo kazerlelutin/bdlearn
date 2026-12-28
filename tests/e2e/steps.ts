@@ -3,24 +3,29 @@ import { createBdd, test } from "playwright-bdd";
 import AxeBuilder from "@axe-core/playwright";
 import { readFile, readdir } from "node:fs/promises";
 import { ZipFile } from "yazl";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 const { Given, When, Then } = createBdd(test);
 const episode = "/bd/ja/encore-une-tasse";
 const seed = "course/ja/encore-une-tasse";
+const initialBackups = new WeakMap<Page, string>();
 
 async function accessible(page: Page) {
   const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   expect(result.violations).toEqual([]);
 }
 
-async function makeZip() {
+async function importedText(title: string) {
+  const source = await readFile(`${seed}/episode.bd`, "utf8");
+  return source.replace(/^# .+/m, `# ${title}`).replace(/^texte: (.+)$/gm, "$& です");
+}
+
+async function makeZip(title: string) {
   const zip = new ZipFile();
   for (const name of await readdir(seed)) {
     const path = `course/ja/episode-test/${name}`;
     if (name === "episode.bd") {
-      const content = (await readFile(`${seed}/${name}`, "utf8")).replace(/^# .+/m, "# Épisode importé");
-      zip.addBuffer(Buffer.from(content), path);
+      zip.addBuffer(Buffer.from(await importedText(title)), path);
     } else {
       zip.addFile(`${seed}/${name}`, path);
     }
@@ -29,6 +34,12 @@ async function makeZip() {
   const chunks: Buffer[] = [];
   for await (const chunk of zip.outputStream) chunks.push(Buffer.from(chunk));
   return Buffer.concat(chunks);
+}
+
+async function importCourse(page: Page, name: string, buffer: Buffer) {
+  const mimeType = name.endsWith(".zip") ? "application/zip" : "text/plain";
+  await page.getByLabel(/^Fichier de cours/).setInputFiles({ name, mimeType, buffer });
+  await page.getByRole("button", { name: "Importer le cours" }).click();
 }
 
 Given("le catalogue", async ({ page }) => {
@@ -109,14 +120,17 @@ When("je sauvegarde le catalogue", async ({ page }) => {
   await page.getByRole("button", { name: "Créer une sauvegarde" }).click();
   await expect(page.getByText("Sauvegarde créée.")).toBeVisible();
   const getting = page.waitForEvent("download");
-  await page.getByRole("link", { name: "Télécharger" }).click();
+  const link = page.getByRole("link", { name: "Télécharger" }).first();
+  const href = await link.getAttribute("href");
+  expect(href).toBeTruthy();
+  initialBackups.set(page, href!);
+  await link.click();
   const download = await getting;
   await expect(download.suggestedFilename()).toMatch(/^bdlearn-.*\.zip$/);
 });
 When("j’importe un ZIP avec un nouvel épisode", async ({ page }) => {
-  await page.getByLabel("Archive ZIP des épisodes").setInputFiles({ name: "episode.zip", mimeType: "application/zip", buffer: await makeZip() });
-  await page.getByRole("button", { name: "Importer le ZIP" }).click();
-  await expect(page.getByText("Cours importés.")).toBeVisible();
+  await importCourse(page, "episode.zip", await makeZip("Épisode importé"));
+  await expect(page.getByText("1 épisode ajouté.")).toBeVisible();
 });
 Then("le catalogue contient le nouvel épisode", async ({ page }) => {
   await page.goto("/");
@@ -124,20 +138,24 @@ Then("le catalogue contient le nouvel épisode", async ({ page }) => {
 });
 When("je soumets un texte qui référence une image absente", async ({ page }) => {
   await page.goto("/admin");
-  await page.getByLabel("Épisode à mettre à jour").selectOption("ja/episode-test");
-  const content = (await readFile(`${seed}/episode.bd`, "utf8"))
+  const content = (await importedText("Épisode importé"))
     .replace(/^! cover: .+$/m, "! cover: introuvable.webp");
-  await page.getByLabel("Fichier texte du cours").setInputFiles({ name: "episode.bd", mimeType: "text/plain", buffer: Buffer.from(content) });
-  await page.getByRole("button", { name: "Mettre à jour le texte" }).click();
+  await importCourse(page, "episode.bd", Buffer.from(content));
   await expect(page.getByRole("alert")).toContainText("Fichier introuvable : introuvable.webp");
+});
+When("je réimporte le même épisode en ZIP avec un autre titre", async ({ page }) => {
+  await page.goto("/admin");
+  await importCourse(page, "episode.zip", await makeZip("Épisode réimporté"));
+  await expect(page.getByText("1 épisode mis à jour. Une sauvegarde du catalogue a été créée.")).toBeVisible();
+});
+Then("l’épisode existant affiche le titre du ZIP", async ({ page }) => {
+  await page.goto("/bd/ja/episode-test");
+  await expect(page.getByRole("heading", { name: /Épisode réimporté/ })).toBeVisible();
 });
 When("je modifie le texte du nouvel épisode", async ({ page }) => {
   await page.goto("/admin");
-  await page.getByLabel("Épisode à mettre à jour").selectOption("ja/episode-test");
-  const content = (await readFile(`${seed}/episode.bd`, "utf8")).replace(/^# .+/m, "# Épisode modifié");
-  await page.getByLabel("Fichier texte du cours").setInputFiles({ name: "episode.txt", mimeType: "text/plain", buffer: Buffer.from(content) });
-  await page.getByRole("button", { name: "Mettre à jour le texte" }).click();
-  await expect(page.getByText("Épisode mis à jour.")).toBeVisible();
+  await importCourse(page, "episode.txt", Buffer.from(await importedText("Épisode modifié")));
+  await expect(page.getByText(/1 épisode mis à jour/)).toContainText("« Épisode modifié » · Japonais");
 });
 Then("le catalogue affiche son nouveau titre et garde ses médias", async ({ page }) => {
   await page.goto("/bd/ja/episode-test");
@@ -146,17 +164,25 @@ Then("le catalogue affiche son nouveau titre et garde ses médias", async ({ pag
   await expect(img).toBeVisible();
   await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
 });
-When("je restaure la sauvegarde", async ({ page }) => {
-  await page.goto("/admin");
-  await page.getByRole("button", { name: "Restaurer" }).first().click();
+async function restoreBackup(page: Page, button: Locator) {
+  await button.click();
   const dialog = page.getByRole("dialog", { name: "Restaurer cette sauvegarde" });
   await expect(dialog.getByRole("button", { name: "Annuler" })).toBeFocused();
   await accessible(page);
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "Restaurer" }).first()).toBeFocused();
-  await page.getByRole("button", { name: "Restaurer" }).first().click();
+  await expect(button).toBeFocused();
+  await button.click();
   await dialog.getByRole("button", { name: "Confirmer" }).click();
   await expect(page.getByText("Catalogue restauré. L’état précédent a été sauvegardé.")).toBeVisible();
+}
+When("je restaure la sauvegarde initiale", async ({ page }) => {
+  await page.goto("/admin");
+  const item = page.getByRole("listitem").filter({ has: page.locator(`a[href="${initialBackups.get(page)}"]`) });
+  await restoreBackup(page, item.getByRole("button", { name: "Restaurer" }));
+});
+When("je restaure la sauvegarde", async ({ page }) => {
+  await page.goto("/admin");
+  await restoreBackup(page, page.getByRole("button", { name: "Restaurer" }).first());
 });
 Then("le nouvel épisode disparaît du catalogue", async ({ page }) => {
   await page.goto("/");

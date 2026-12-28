@@ -11,9 +11,11 @@ Fonctionnalité: Gérer les cours
     Et l’onglet Histoires affiche une carte par histoire
     Quand je soumets un texte qui référence une image absente
     Alors le catalogue contient le nouvel épisode
+    Quand je réimporte le même épisode en ZIP avec un autre titre
+    Alors l’épisode existant affiche le titre du ZIP
     Quand je modifie le texte du nouvel épisode
     Alors le catalogue affiche son nouveau titre et garde ses médias
-    Quand je restaure la sauvegarde
+    Quand je restaure la sauvegarde initiale
     Alors le nouvel épisode disparaît du catalogue
 
   Scénario: Supprimer une histoire traduite depuis sa carte et la restaurer

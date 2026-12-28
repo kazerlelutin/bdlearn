@@ -12,9 +12,12 @@ export type Dialogue = SpokenText & { side: "gauche" | "droite" };
 export type Panel = { id: string; image: string; alt: string; dialogues: Dialogue[] };
 export type Rule = { id: string; title: string; explanation: string; references: string[] };
 
-export type Episode = {
+export type EpisodeIdentity = {
   language: Language;
   slug: string;
+};
+
+export type Episode = EpisodeIdentity & {
   number: number;
   title: string;
   description: string;
@@ -32,15 +35,40 @@ export function audioFilename(kind: AudioKind, id: string) {
   return `${kind}-${id}.mp3`;
 }
 
-export function parseEpisode(path: string, source: string, assets: ReadonlyMap<string, string>): Episode {
-  const fail = (line: Line | undefined, message: string): never => {
-    throw new Error(`${path}:${line?.number ?? 1} — ${message}`);
-  };
+export function parseEpisodeIdentity(key: string): EpisodeIdentity | undefined {
+  const [language, slug, extra] = key.split("/");
+  if (!isLanguage(language) || !slug || /^[a-z0-9][a-z0-9-]*/.exec(slug)?.[0] !== slug || extra !== undefined) return;
+  return { language, slug };
+}
 
-  const location = /^\/?course\/([^/]+)\/([a-z0-9][a-z0-9-]*)\/episode\.bd$/.exec(path);
-  const language = location?.[1];
-  if (!location || !isLanguage(language)) {
-    return fail(undefined, "Emplacement attendu : course/<langue>/<episode>/episode.bd.");
+function invalid(path: string, line: Line | undefined, message: string): never {
+  throw new Error(`${path}:${line?.number ?? 1} — ${message}`);
+}
+
+export function parseEpisode(path: string, source: string, assets: ReadonlyMap<string, string>): Episode {
+  const key = /^\/?course\/([^/]+\/[^/]+)\/episode\.bd$/.exec(path)?.[1];
+  const identity = parseEpisodeIdentity(key ?? "");
+  if (!identity) return invalid(path, undefined, "Emplacement attendu : course/<langue>/<episode>/episode.bd.");
+  const { content } = parseDocument(path, source, (name) => assets.get(name), identity);
+  return { ...identity, ...content };
+}
+
+export function inspectEpisode(path: string, source: string) {
+  const { target, content } = parseDocument(path, source);
+  return { target, ...content };
+}
+
+function parseDocument(path: string, source: string, lookup?: (name: string) => string | undefined, identity?: EpisodeIdentity) {
+  const fail = (line: Line | undefined, message: string): never => invalid(path, line, message);
+
+  function declaredIdentity(line: Line | undefined) {
+    if (!line) return;
+    const target = parseEpisodeIdentity(line.text);
+    if (!target) return fail(line, "Identifiant attendu : <langue>/<identifiant>.");
+    if (identity && (identity.language !== target.language || identity.slug !== target.slug)) {
+      return fail(line, "L’identifiant déclaré ne correspond pas au dossier de l’épisode.");
+    }
+    return target;
   }
 
   const lines = source.replace(/^\uFEFF/, "").split(/\r?\n/)
@@ -73,7 +101,7 @@ export function parseEpisode(path: string, source: string, assets: ReadonlyMap<s
     if (!/^[\p{L}\p{N}][\p{L}\p{N}_. -]*$/u.test(line.text) || !extension.test(line.text)) {
       fail(line, `Nom de fichier ${kind} invalide : ${line.text}.`);
     }
-    return assets.get(line.text) ?? fail(line, `Fichier introuvable : ${line.text}.`);
+    return lookup ? lookup(line.text) ?? fail(line, `Fichier introuvable : ${line.text}.`) : line.text;
   }
 
   function readBlock(start: Line, kind: "replique" | "regle" | "mot", ids: Set<string>, allowed: readonly string[]) {
@@ -95,7 +123,7 @@ export function parseEpisode(path: string, source: string, assets: ReadonlyMap<s
       text: required(fields, "texte", start).text,
       romanization: required(fields, "romanisation", start).text,
       french: required(fields, "fr", start).text,
-      audio: explicitAudio ? asset(explicitAudio, "audio") : assets.get(audioFilename(kind, id)),
+      audio: explicitAudio ? asset(explicitAudio, "audio") : lookup?.(audioFilename(kind, id)),
     };
   }
 
@@ -103,7 +131,8 @@ export function parseEpisode(path: string, source: string, assets: ReadonlyMap<s
   if (!heading?.text.startsWith("# ") || heading.text.length < 3) {
     return fail(heading, "Titre attendu : # Titre.");
   }
-  const metadata = readFields(["format", "numero", "cover"], /^!\s*([^:\s]+):\s*(.*)$/);
+  const metadata = readFields(["format", "numero", "cover", "episode"], /^!\s*([^:\s]+):\s*(.*)$/);
+  const target = declaredIdentity(metadata.get("episode"));
   const format = required(metadata, "format", heading);
   if (format.text !== "1") fail(format, "Format attendu : 1.");
   const numberLine = required(metadata, "numero", heading);
@@ -184,5 +213,8 @@ export function parseEpisode(path: string, source: string, assets: ReadonlyMap<s
     }
   }
 
-  return { language, slug: location[2], number, title: heading.text.slice(2), description: description.join(" "), cover, panels, grammar, vocabulary };
+  return {
+    target,
+    content: { number, title: heading.text.slice(2), description: description.join(" "), cover, panels, grammar, vocabulary },
+  };
 }

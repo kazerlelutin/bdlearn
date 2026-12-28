@@ -15,8 +15,9 @@ Ouvrir http://localhost:3000 pour lire et http://localhost:3000/admin pour admin
 
 ## Importer des cours et sauvegarder
 
-- **ZIP de cours**. Placer chaque épisode dans `course/<langue>/<identifiant>/` avec `episode.bd`, ses images et ses sons. L’import ajoute les épisodes. Cocher la confirmation pour remplacer un épisode ayant la même langue et le même identifiant.
-- **Fichier texte**. Choisir un épisode existant et fournir un `.bd` ou `.txt` UTF-8 au format BDlearn. Les médias de l’épisode sont réutilisés.
+- **ZIP de cours**. Placer chaque épisode dans `course/<langue>/<identifiant>/` avec `episode.bd`, ses images et ses sons. L’import ajoute les nouveaux épisodes et met automatiquement à jour ceux qui ont la même langue et le même identifiant.
+- **Fichier texte**. Importer un `.bd` ou `.txt` UTF-8 dans le même formulaire. BDlearn reconnaît l’épisode d’après son titre ou son numéro et ses passages d’origine, puis réutilise ses médias. Si l’épisode est ambigu, ajouter `! episode: ja/encore-une-tasse` à l’en-tête avec l’identifiant voulu, ou envoyer un ZIP.
+- **Mise à jour de cours**. BDlearn sauvegarde le catalogue avant de remplacer un épisode existant.
 - **Suppression**. Dans l’onglet **Histoires**, cliquer sur **Supprimer** sur la carte de l’histoire. La confirmation indique les versions linguistiques concernées et BDlearn crée une sauvegarde avant la suppression.
 - **Sauvegardes**. Créer et télécharger un ZIP depuis l’admin. Le restaurer depuis la liste ou importer un ZIP téléchargé. BDlearn sauvegarde le catalogue avant de le remplacer.
 

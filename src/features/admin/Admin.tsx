@@ -1,6 +1,5 @@
 import { For, Show } from "solid-js";
 import { Button, ButtonLink, ConfirmDialog, Feedback, Field, Panel } from "../../ui/components";
-import { languages } from "@bdlearn/course-engine";
 import { adminAction, storiesPath } from "./paths";
 import { StoryCards } from "./StoryCards";
 import type { AdminPage } from "./server/page";
@@ -55,22 +54,10 @@ function Management(props: { page: Dashboard; locked: boolean }) {
   return (
     <>
       <Panel title="Cours">
-        <form method="post" action={adminAction("zip")} enctype="multipart/form-data">
-          <Field label="Archive ZIP des épisodes"><input type="file" name="file" accept=".zip" required /></Field>
-          <label class="check"><input type="checkbox" name="replace" value="yes" /> Remplacer les épisodes qui existent déjà</label>
-          <Button type="submit" disabled={props.locked}>Importer le ZIP</Button>
+        <form method="post" action={adminAction("import")} enctype="multipart/form-data">
+          <Field label="Fichier de cours (.zip, .bd ou .txt)"><input type="file" name="file" accept=".zip,.bd,.txt" required /></Field>
+          <Button type="submit" disabled={props.locked}>Importer le cours</Button>
         </form>
-        <Show when={props.page.episodes.length}>
-          <form method="post" action={adminAction("text")} enctype="multipart/form-data">
-            <Field label="Épisode à mettre à jour">
-              <select name="episode" required>
-                <For each={props.page.episodes}>{(item) => <option value={`${item.language}/${item.slug}`}>{languages[item.language].label} · {item.title}</option>}</For>
-              </select>
-            </Field>
-            <Field label="Fichier texte du cours"><input type="file" name="file" accept=".bd,.txt" required /></Field>
-            <Button type="submit" disabled={props.locked}>Mettre à jour le texte</Button>
-          </form>
-        </Show>
       </Panel>
       <Panel title="Sauvegardes">
         <form method="post" action={adminAction("backup")}><Button type="submit" disabled={props.locked}>Créer une sauvegarde</Button></form>

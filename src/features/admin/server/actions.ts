@@ -1,7 +1,8 @@
 import type { APIEvent } from "@solidjs/start/server";
+import { languages } from "@bdlearn/course-engine";
 import { storiesPath } from "../paths";
 import { UserError } from "./archives";
-import { backupLimit, formOverhead, uploadLimit, textLimit } from "./limits";
+import { backupLimit, formOverhead, uploadLimit } from "./limits";
 import { courseAdmin } from "./courses";
 import { configured, login, logout, sameOrigin, sessionFor } from "./auth";
 import { prepareUpdate, restartForUpdate } from "./releases";
@@ -46,8 +47,7 @@ async function parseForm(request: Request, limit: number) {
 }
 
 const limits: Record<string, number> = {
-  zip: uploadLimit + formOverhead,
-  text: textLimit + formOverhead,
+  import: uploadLimit + formOverhead,
   restore: backupLimit + formOverhead,
 };
 
@@ -74,14 +74,18 @@ export async function administer({ request, params, clientAddress }: APIEvent) {
   try {
     const form = await parseForm(request, Object.hasOwn(limits, action) ? limits[action] : 4096);
     switch (action) {
-      case "text":
-        await courseAdmin.importText(upload(form), field(form, "episode"));
-        session.flash = { text: "Épisode mis à jour." };
+      case "import": {
+        const { added, updated, episode } = await courseAdmin.importFile(upload(form));
+        const messages = [];
+        if (added) messages.push(added === 1 ? "1 épisode ajouté." : `${added} épisodes ajoutés.`);
+        if (updated) {
+          messages.push(updated === 1 ? "1 épisode mis à jour." : `${updated} épisodes mis à jour.`);
+          if (episode) messages.push(`« ${episode.title} » · ${languages[episode.language].label}.`);
+          messages.push("Une sauvegarde du catalogue a été créée.");
+        }
+        session.flash = { text: messages.join(" ") };
         break;
-      case "zip":
-        await courseAdmin.importZip(upload(form), field(form, "replace") === "yes");
-        session.flash = { text: "Cours importés." };
-        break;
+      }
       case "delete-story": {
         if (field(form, "confirm") !== "yes") throw new UserError("Confirmez la suppression de l’histoire.");
         const title = await courseAdmin.deleteStory(field(form, "slug"), field(form, "revision"));

@@ -1,14 +1,17 @@
 import { randomUUID } from "node:crypto";
 import { cp, mkdir, mkdtemp, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { inspectEpisode, parseEpisode, type Language } from "@bdlearn/course-engine";
 import { readUpdateState } from "../../../../launcher/state";
 import { catalog, readCatalog, type CatalogRepository, type CourseStorage } from "../../catalog/server/repository";
-import { episodeKey, revisionPattern, slugPattern } from "../../catalog/server/layout";
+import { revisionPattern, slugPattern } from "../../catalog/server/layout";
 import { exportZip, extractZip, pathsInCourse, UserError } from "./archives";
+import { identifyEpisode } from "./identify-episode";
 import { backupLimit, textLimit, uploadLimit } from "./limits";
 import { version } from "../../../../package.json";
 
 const backupId = /^\d{13}-[0-9a-f-]{36}$/;
+type CourseImport = { added: number; updated: number; episode?: { title: string; language: Language } };
 
 export async function ensureWritable(data: string) {
   if ((await readUpdateState(data)).pending) throw new UserError("Une mise à jour est en cours.");
@@ -60,18 +63,33 @@ export class CourseAdministration {
     });
   }
 
-  importText(file: File, key: string) {
-    if (!episodeKey(key) || !/\.(bd|txt)$/i.test(file.name) || file.size > textLimit || file.size === 0) {
-      throw new UserError("Choisissez un épisode et un fichier .bd ou .txt UTF-8 de 1 Mio maximum.");
-    }
+  importFile(file: File): Promise<CourseImport> {
+    if (/\.zip$/i.test(file.name)) return this.importZip(file);
+    if (/\.(bd|txt)$/i.test(file.name)) return this.importText(file);
+    throw new UserError("Choisissez un fichier .zip, .bd ou .txt.");
+  }
+
+  private async importText(file: File) {
+    if (file.size > textLimit || file.size === 0) throw new UserError("Choisissez un fichier texte de 1 Mio maximum.");
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const source = await this.validate(() => new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+    const document = await this.validate(() => inspectEpisode(file.name, source));
+
     return this.repository.transaction(async (current, publish) => {
       await ensureWritable(this.repository.data);
-      if (!current.episodes.some((item) => `${item.language}/${item.slug}` === key)) throw new UserError("Épisode inconnu.");
-      await this.validate(() => publish(async (course) => {
+      const { language, slug } = identifyEpisode(document, current.episodes);
+      const key = `${language}/${slug}`;
+      const files = await readdir(join(current.course, key));
+      const assets = new Map(files.map((name) => [name, name]));
+      await this.validate(() => parseEpisode(`course/${key}/episode.bd`, source, assets));
+
+      await publish(async (course) => {
         await cp(current.course, course, { recursive: true });
-        await writeFile(join(course, key, "episode.bd"), new Uint8Array(await file.arrayBuffer()));
+        await writeFile(join(course, key, "episode.bd"), bytes);
         await pathsInCourse(course);
-      }));
+        await this.snapshot(current.course);
+      });
+      return { added: 0, updated: 1, episode: { title: document.title, language } };
     });
   }
 
@@ -94,18 +112,15 @@ export class CourseAdministration {
     });
   }
 
-  async importZip(file: File, replace: boolean) {
-    if (!/\.zip$/i.test(file.name) || file.size > uploadLimit) throw new UserError("Choisissez un ZIP de cours de 100 Mio maximum.");
-    await this.stage(await file.arrayBuffer(), false, async (incoming) => {
+  private async importZip(file: File) {
+    if (file.size > uploadLimit) throw new UserError("Choisissez un ZIP de cours de 100 Mio maximum.");
+    return this.stage(await file.arrayBuffer(), false, async (incoming) => {
       const episodes = await this.validate(() => readCatalog(incoming, randomUUID()));
       if (!episodes.length) throw new UserError("L’archive ne contient aucun cours valide.");
-      await this.repository.transaction(async (current, publish) => {
+      return this.repository.transaction(async (current, publish) => {
         await ensureWritable(this.repository.data);
         const existing = new Set(current.episodes.map((item) => `${item.language}/${item.slug}`));
-        const conflicts = episodes.filter((item) => existing.has(`${item.language}/${item.slug}`));
-        if (conflicts.length && !replace) {
-          throw new UserError(`Remplacement à confirmer : ${conflicts.slice(0, 8).map((item) => `${item.language}/${item.slug}`).join(", ")}.`);
-        }
+        const updated = episodes.filter((item) => existing.has(`${item.language}/${item.slug}`)).length;
         await publish(async (course) => {
           await cp(current.course, course, { recursive: true });
           for (const item of episodes) {
@@ -114,7 +129,9 @@ export class CourseAdministration {
             await cp(join(incoming, key), join(course, key), { recursive: true });
           }
           await pathsInCourse(course);
+          if (updated) await this.snapshot(current.course);
         });
+        return { added: episodes.length - updated, updated };
       });
     });
   }
@@ -142,7 +159,7 @@ export class CourseAdministration {
     }
   }
 
-  private async validate<T>(operation: () => Promise<T>) {
+  private async validate<T>(operation: () => T | Promise<T>) {
     try {
       return await operation();
     } catch (error) {
