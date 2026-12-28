@@ -1,7 +1,7 @@
 .admin { padding-block: 1.5rem 3rem; }
 .admin-heading { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .admin-heading h1 { margin-inline-end: auto; }
-.admin .ui-panel form + form, .admin .ui-panel ul + form { margin-block-start: var(--space-3); }
+.admin .ui-panel > :is(form, ul) + form { margin-block-start: var(--space-3); }
 .admin .actions form { margin: 0; }
 .admin .check { display: flex; align-items: center; gap: var(--space-1); margin-block: var(--space-2); }
 .admin .backups { padding-inline-start: var(--space-3); }

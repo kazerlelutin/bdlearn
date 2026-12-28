@@ -117,13 +117,19 @@ Then("les écrans de connexion et d’administration passent axe", async ({ page
   await accessible(page);
 });
 When("je sauvegarde le catalogue", async ({ page }) => {
+  await page.setViewportSize({ width: 504, height: 844 });
   await page.getByRole("button", { name: "Créer une sauvegarde" }).click();
   await expect(page.getByText("Sauvegarde créée.")).toBeVisible();
-  const getting = page.waitForEvent("download");
-  const link = page.getByRole("link", { name: "Télécharger" }).first();
+  const row = page.locator(".backups > li").first();
+  const link = row.getByRole("link", { name: "Télécharger" });
+  const buttons = [link, row.getByRole("button", { name: "Restaurer" }), row.getByRole("button", { name: "Supprimer" })];
+  const tops = await Promise.all(buttons.map((button) => button.evaluate((element) => element.getBoundingClientRect().top)));
+  expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(1);
+
   const href = await link.getAttribute("href");
   expect(href).toBeTruthy();
   initialBackups.set(page, href!);
+  const getting = page.waitForEvent("download");
   await link.click();
   const download = await getting;
   await expect(download.suggestedFilename()).toMatch(/^bdlearn-.*\.zip$/);
