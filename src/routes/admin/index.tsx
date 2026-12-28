@@ -10,6 +10,9 @@ export default function Administration() {
   const [search] = useSearchParams();
   const page = createAsync(() => getAdmin(search.check === "1"));
   return <Show when={page()}>{(data) => (
-    <><Show when={data().kind === "unconfigured"}><HttpStatusCode code={503} /></Show><Admin page={data()} failedLogin={search.login === "invalid"} /></>
+    <>
+      <Show when={data().kind === "unconfigured"}><HttpStatusCode code={503} /></Show>
+      <Admin page={data()} failedLogin={search.login === "invalid"} showStories={search.view === "stories"} />
+    </>
   )}</Show>;
 }

@@ -24,9 +24,9 @@ export function Catalogue(props: { episodes: EpisodeSummary[] }) {
         <h1>Épisodes</h1>
         <Show when={filter()}>{(language) => <p class="language-caption">{languages[language()].label}</p>}</Show>
         <Show when={visible().length} fallback={<p class="empty">{filter() ? "Aucun épisode disponible dans cette langue." : "Aucun épisode disponible."}</p>}>
-          <div class="episode-grid">
+          <div class="card-grid">
             <For each={visible()}>{(episode, index) => (
-              <A class="episode-card" href={readerPath(episode)}>
+              <A class="cover-card episode-card" href={readerPath(episode)}>
                 <img src={episode.cover} alt="" width="328" height="328" loading={index() === 0 ? "eager" : "lazy"} fetchpriority={index() === 0 ? "high" : "low"} />
                 <div class="card-copy">
                   <p class="card-language">{languages[episode.language].label}</p>

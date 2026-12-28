@@ -164,11 +164,33 @@ Then("le nouvel épisode disparaît du catalogue", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Encore une tasse" })).toHaveCount(5);
 });
 
-async function openStoryDeletion(page: Page) {
+async function openStories(page: Page) {
   await page.goto("/admin");
-  await page.getByLabel("Histoire à supprimer").selectOption("encore-une-tasse");
-  await page.getByRole("button", { name: "Supprimer l’histoire" }).click();
-  return page.getByRole("dialog", { name: "Supprimer cette histoire" });
+  const nav = page.getByRole("navigation", { name: "Navigation de l’administration" });
+  const tab = nav.getByRole("link", { name: "Histoires" });
+  await tab.click();
+  await expect(tab).toHaveAttribute("aria-current", "page");
+  return page.getByRole("region", { name: "Histoires" });
+}
+
+Then("l’onglet Histoires affiche une carte par histoire", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const stories = await openStories(page);
+  await expect(stories.getByRole("article")).toHaveCount(2);
+  const firstStory = stories.getByRole("article", { name: "Encore une tasse" });
+  await expect(firstStory).toContainText("Japonais");
+  const importedStory = stories.getByRole("article", { name: "Épisode importé" });
+  await expect(importedStory.getByRole("link", { name: "Épisode importé" })).toHaveAttribute("href", "/bd/ja/episode-test");
+  await expect.poll(() => importedStory.locator("img").evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await accessible(page);
+});
+
+async function openStoryDeletion(page: Page) {
+  const stories = await openStories(page);
+  const card = stories.getByRole("article", { name: "Encore une tasse" });
+  await card.getByRole("button", { name: "Supprimer Encore une tasse" }).click();
+  return card.getByRole("dialog", { name: "Supprimer « Encore une tasse »" });
 }
 
 When("j’annule la suppression de l’histoire", async ({ page }) => {
@@ -176,7 +198,7 @@ When("j’annule la suppression de l’histoire", async ({ page }) => {
   await expect(dialog.getByRole("button", { name: "Annuler" })).toBeFocused();
   await accessible(page);
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "Supprimer l’histoire" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Supprimer Encore une tasse" })).toBeFocused();
 });
 
 Then("les cinq versions de l’histoire sont dans le catalogue", async ({ page }) => {
@@ -191,7 +213,9 @@ When("je confirme la suppression de l’histoire", async ({ page }) => {
   await expect(dialog).toContainText("Japonais");
   await expect(dialog).toContainText("Coréen");
   await dialog.getByRole("button", { name: "Confirmer" }).click();
+  await expect(page).toHaveURL(/\/admin\?view=stories$/);
   await expect(page.getByRole("status").filter({ hasText: "a été supprimée" })).toContainText("Une sauvegarde du catalogue a été créée.");
+  await expect(page.getByRole("region", { name: "Histoires" })).toContainText("Aucune histoire dans le catalogue.");
   expect((await page.request.get(cover!)).status()).toBe(404);
 });
 

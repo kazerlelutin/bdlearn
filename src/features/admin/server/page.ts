@@ -11,7 +11,8 @@ export async function adminPage(request: Request, check: boolean) {
   const session = sessionFor(request);
   if (!session) return { kind: "login" } as const;
   const [current, backups, update] = await Promise.all([catalog.current(), courseAdmin.listBackups(), readUpdateState(catalog.data)]);
-  const episodes = current.episodes.map(({ language, slug, title }) => ({ language, slug, title }));
+  const episodes = current.episodes.map(({ language, slug, title, cover, previews }) =>
+    ({ language, slug, title, cover: previews[cover] ?? cover }));
   const flash = session.flash;
   delete session.flash;
   let latest: { version: string; notes: string; newer: boolean } | undefined;

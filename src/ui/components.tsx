@@ -27,11 +27,11 @@ export function ReadingNotice(props: ParentProps) {
   return <div class="notice" role="status" classList={{ "notice-visible": Boolean(props.children) }}>{props.children}</div>;
 }
 
-export function ConfirmDialog(props: ParentProps<{ label: string; title: string; form: string }>) {
+export function ConfirmDialog(props: ParentProps<{ label: string; triggerLabel?: string; title: string; form: string }>) {
   let dialog!: HTMLDialogElement;
   return (
     <>
-      <Button onClick={() => dialog.showModal()}>{props.label}</Button>
+      <Button aria-label={props.triggerLabel} onClick={() => dialog.showModal()}>{props.label}</Button>
       <dialog ref={dialog} aria-label={props.title}>
         <h3>{props.title}</h3>
         <p>{props.children}</p>

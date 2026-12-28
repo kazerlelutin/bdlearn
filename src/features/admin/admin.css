@@ -8,4 +8,8 @@
 .admin .backups li { margin-block: var(--space-2); }
 .admin .backups .actions { margin-block-start: var(--space-1); }
 .admin .release-notes { white-space: pre-wrap; overflow-wrap: anywhere; }
-.admin .story-deletion { border-top: 1px solid var(--border); margin-block-start: var(--space-3); padding-block-start: var(--space-2); }
+.admin-navigation { border-bottom: 1px solid var(--border); padding-block-end: var(--space-2); margin-block-end: var(--space-3); }
+.admin-navigation .button[aria-current="page"] { border-color: var(--accent); background: var(--tint); }
+.story-card, .story-card .card-copy { display: flex; flex-direction: column; }
+.story-card .card-copy { flex: 1; overflow-wrap: anywhere; }
+.story-card-actions { margin-block-start: auto; padding-block-start: var(--space-2); }

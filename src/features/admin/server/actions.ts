@@ -1,4 +1,5 @@
 import type { APIEvent } from "@solidjs/start/server";
+import { storiesPath } from "../paths";
 import { UserError } from "./archives";
 import { backupLimit, formOverhead, uploadLimit, textLimit } from "./limits";
 import { courseAdmin } from "./courses";
@@ -120,5 +121,5 @@ export async function administer({ request, params, clientAddress }: APIEvent) {
     if (!(error instanceof UserError)) console.error(`Action admin ${action}`, error);
     session.flash = { text: error instanceof UserError ? error.message : "L’opération a échoué. Consultez le journal du serveur.", error: true };
   }
-  return go();
+  return go(action === "delete-story" ? storiesPath : "/admin");
 }

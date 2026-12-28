@@ -8,6 +8,7 @@ Fonctionnalité: Gérer les cours
     Quand je sauvegarde le catalogue
     Et j’importe un ZIP avec un nouvel épisode
     Alors le catalogue contient le nouvel épisode
+    Et l’onglet Histoires affiche une carte par histoire
     Quand je soumets un texte qui référence une image absente
     Alors le catalogue contient le nouvel épisode
     Quand je modifie le texte du nouvel épisode
@@ -15,7 +16,7 @@ Fonctionnalité: Gérer les cours
     Quand je restaure la sauvegarde
     Alors le nouvel épisode disparaît du catalogue
 
-  Scénario: Supprimer une histoire traduite et la restaurer
+  Scénario: Supprimer une histoire traduite depuis sa carte et la restaurer
     Étant donné l’écran de connexion
     Quand je me connecte à l’administration
     Et j’annule la suppression de l’histoire
