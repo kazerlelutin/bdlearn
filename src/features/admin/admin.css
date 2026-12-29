@@ -1,15 +1,16 @@
-.admin { padding-block: 1.5rem 3rem; }
-.admin-heading { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-.admin-heading h1 { margin-inline-end: auto; }
-.admin .ui-panel > :is(form, ul) + form { margin-block-start: var(--space-3); }
+.admin { padding-block: clamp(1rem, 3vw, 2rem) clamp(2rem, 5vw, 3rem); }
+.admin-heading { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-block-end: var(--section-gap); }
+.admin-heading h1 { margin-block: 0; margin-inline-end: auto; font-size: clamp(1.7rem, 5vw, 2rem); }
+.admin .ui-panel > :is(form, ul) + form { margin-block-start: var(--section-gap); }
 .admin .actions form { margin: 0; }
 .admin .check { display: flex; align-items: center; gap: var(--space-1); margin-block: var(--space-2); }
 .admin .backups { padding-inline-start: var(--space-3); }
 .admin .backups li { margin-block: var(--space-2); }
 .admin .backups .actions { margin-block-start: var(--space-1); }
 .admin .release-notes { white-space: pre-wrap; overflow-wrap: anywhere; }
-.admin-navigation { border-bottom: 1px solid var(--border); padding-block-end: var(--space-2); margin-block-end: var(--space-3); }
+.admin-navigation { border-bottom: 1px solid var(--border); padding-block-end: var(--space-2); margin-block-end: var(--section-gap); }
 .admin-navigation .button[aria-current="page"] { border-color: var(--accent); background: var(--tint); }
+.admin-stories h2 { margin-block: 0 var(--section-gap); }
 .story-card, .story-card .card-copy { display: flex; flex-direction: column; }
 .story-card .card-copy { flex: 1; overflow-wrap: anywhere; }
 .story-card-actions { margin-block-start: auto; padding-block-start: var(--space-2); }

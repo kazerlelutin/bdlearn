@@ -5,7 +5,7 @@ import { Button, ButtonLink } from "../../ui/components";
 import { Header, Speaker } from "./Header";
 import { readerPath, tabs, type Tab } from "./paths";
 import { useSession } from "./session";
-import "./reader.css";
+import "../catalog/catalogue.css";
 
 export function ReadingRoom(props: { episode: Episode; tab: Tab; equivalents: Language[]; previews: Record<string, string> }) {
   const navigate = useNavigate();

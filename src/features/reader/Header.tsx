@@ -4,6 +4,7 @@ import { languageCodes, languages, type Episode, type Language } from "@bdlearn/
 import { Button, ButtonLink } from "../../ui/components";
 import { homePath, readerPath, type Tab } from "./paths";
 import { useSession } from "./session";
+import "./reader.css";
 
 export function Speaker() {
   return (
@@ -47,7 +48,7 @@ export function Header(props: ParentProps<{ episode?: Episode; equivalents?: Lan
   }
 
   return (
-    <header class="site-header">
+    <header class="site-header" classList={{ "reader-header": Boolean(props.episode) }}>
       <div class="topbar frame">
         <ButtonLink class="home-button" href={session.home()} aria-label="Retour à l’accueil">
           <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
